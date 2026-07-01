@@ -1,0 +1,400 @@
+GET http://localhost:3000/api/contracts/e86082bf-f2ae-4342-8841-ad5fdae11dc4/utility-bills
+
+{
+  "success": true,
+  "data": [
+    {
+      "id": "7c4e73b1-05a5-49c2-adef-0cae5ff56885",
+      "contractId": "e86082bf-f2ae-4342-8841-ad5fdae11dc4",
+      "month": 7,
+      "year": 2026,
+      "previousReading": null,
+      "currentReading": null,
+      "electricityUsage": 1500,
+      "waterUsage": 100,
+      "electricityCost": 3000000,
+      "waterCost": 150000,
+      "totalCost": 3150000,
+      "status": "PAID",
+      "paymentProofUrl": "https://res.cloudinary.com/dtfs1ppk7/image/upload/v1782651853/tgv1od0kmtdxkznnl8jj.png",
+      "paymentProofSubmittedAt": "2026-06-28T13:04:14.751Z",
+      "approvedAt": "2026-06-28T13:05:22.456Z",
+      "notes": "",
+      "createdAt": "2026-06-28T13:02:59.877Z",
+      "updatedAt": "2026-06-28T13:05:22.462Z"
+    },
+    {
+      "id": "e21a6767-8e82-4fdd-9bd4-cf46acaff068",
+      "contractId": "e86082bf-f2ae-4342-8841-ad5fdae11dc4",
+      "month": 6,
+      "year": 2026,
+      "previousReading": null,
+      "currentReading": null,
+      "electricityUsage": 1000,
+      "waterUsage": 998,
+      "electricityCost": 2000000,
+      "waterCost": 1497000,
+      "totalCost": 3497000,
+      "status": "PAID",
+      "paymentProofUrl": "https://www.youtube.com/",
+      "paymentProofSubmittedAt": "2026-06-28T12:22:51.191Z",
+      "approvedAt": "2026-06-28T12:23:19.931Z",
+      "notes": "tiền điện nước tháng 6",
+      "createdAt": "2026-06-28T12:21:30.869Z",
+      "updatedAt": "2026-06-28T12:23:19.935Z"
+    }
+  ]
+} 
+GET /api/rooms/4e432555-9723-42ef-a637-ef02559e72f0/shared-resources/bookings
+{
+  "success": true,
+  "data": [
+    {
+      "id": "1a5226a0-7660-4098-a7ad-dcaef6bf072e",
+      "roomId": "4e432555-9723-42ef-a637-ef02559e72f0",
+      "ownerId": "16dc9b9d-3456-4310-9878-b6d3512f378a",
+      "description": "nhớ phân loại quần áo",
+      "name": "Máy giặt ủi",
+      "type": "EQUIPMENT",
+      "status": "ACTIVE",
+      "requiresApproval": true,
+      "maxDurationMinutes": 120,
+      "createdAt": "2026-06-26T19:32:05.385Z",
+      "updatedAt": "2026-06-26T19:32:05.385Z",
+      "resourceBookings": [
+        {
+          "id": "be0bf0a6-59fd-41ee-bc59-7f79386ebb5a",
+          "resourceId": "1a5226a0-7660-4098-a7ad-dcaef6bf072e",
+          "userId": "d90f1857-b665-4962-bdf7-93a7ffd3d4dc",
+          "title": "1234",
+          "startTime": "2026-06-27T07:08:00.000Z",
+          "endTime": "2026-06-27T08:08:00.000Z",
+          "status": "APPROVED",
+          "createdAt": "2026-06-27T07:09:13.209Z",
+          "updatedAt": "2026-06-27T10:07:53.457Z"
+        }
+      ]
+    },
+    {
+      "id": "c76c3b54-8954-43cf-80c2-ac22d6882fa8",
+      "roomId": "4e432555-9723-42ef-a637-ef02559e72f0",
+      "ownerId": "16dc9b9d-3456-4310-9878-b6d3512f378a",
+      "description": "mô tả 1",
+      "name": "Phòng sinh hoạt tầng 2",
+      "type": "SPACE",
+      "status": "BUSY",
+      "requiresApproval": false,
+      "maxDurationMinutes": 90,
+      "createdAt": "2026-06-27T10:08:37.136Z",
+      "updatedAt": "2026-06-27T10:08:37.136Z",
+      "resourceBookings": [
+        {
+          "id": "4734f2c1-233e-488f-999c-4d834a9c2193",
+          "resourceId": "c76c3b54-8954-43cf-80c2-ac22d6882fa8",
+          "userId": "d90f1857-b665-4962-bdf7-93a7ffd3d4dc",
+          "title": "đi chơi",
+          "startTime": "2026-06-27T12:17:00.000Z",
+          "endTime": "2026-06-27T13:17:00.000Z",
+          "status": "APPROVED",
+          "createdAt": "2026-06-27T12:18:07.940Z",
+          "updatedAt": "2026-06-27T12:28:03.803Z"
+        },
+        {
+          "id": "53fa05fe-f0db-4de8-9b32-0fff1d4cf6a2",
+          "resourceId": "c76c3b54-8954-43cf-80c2-ac22d6882fa8",
+          "userId": "d90f1857-b665-4962-bdf7-93a7ffd3d4dc",
+          "title": "sinh hoạt chung",
+          "startTime": "2026-06-29T06:47:00.000Z",
+          "endTime": "2026-06-29T07:47:00.000Z",
+          "status": "PENDING",
+          "createdAt": "2026-06-29T06:47:36.446Z",
+          "updatedAt": "2026-06-29T06:47:36.446Z"
+        }
+      ]
+    }
+  ]
+}
+PUT /api/shared-resources/bookings/53fa05fe-f0db-4de8-9b32-0fff1d4cf6a2
+
+import { NextRequest } from "next/server";
+import { getAuthUser } from "@/lib/auth";
+import { handleApiError, successResponse, ApiError } from "@/lib/api-error";
+import { prisma } from "@/lib/prisma";
+import { z } from "zod";
+
+const updateStatusSchema = z.object({
+  status: z.enum(["APPROVED", "CANCELLED"]),
+});
+
+// PUT: /api/shared-resources/bookings/[bookingId]
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ bookingId: string }> }
+) {
+  try {
+    const user = await getAuthUser(request);
+    const { bookingId } = await params;
+
+    const body = await request.json();
+    const { status } = updateStatusSchema.parse(body);
+    
+    // Tìm thông tin lịch đặt hiện tại
+    const booking = await prisma.resourceBooking.findUnique({
+      where: { id: bookingId },
+      include: { resource: true }
+    });
+    
+    if (!booking) {
+      throw new ApiError(404, "Không tìm thấy lịch đặt tài nguyên này");
+    }
+    if (status === "CANCELLED" && booking.userId === user.userId) {
+      const updated = await prisma.resourceBooking.update({
+        where: { id: bookingId },
+        data: { status: "CANCELLED" }
+      });
+      return successResponse(updated);
+    }
+    const isHostOrAdmin = user.role === "HOST" || user.role === "ADMIN";
+    if (isHostOrAdmin) {
+      const updated = await prisma.resourceBooking.update({
+        where: { id: bookingId },
+        data: { status }
+      });
+      return successResponse(updated);
+    }
+    
+    throw new ApiError(403, "Bạn không có quyền thay đổi trạng thái lịch đặt này");
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+ 
+
+/api/rooms/4e432555-9723-42ef-a637-ef02559e72f0/contract
+
+{
+  "success": true,
+  "data": {
+    "id": "e86082bf-f2ae-4342-8841-ad5fdae11dc4",
+    "contractNumber": "HD-2026-E86082BF",
+    "roomId": "4e432555-9723-42ef-a637-ef02559e72f0",
+    "renterId": "d90f1857-b665-4962-bdf7-93a7ffd3d4dc",
+    "hostId": "16dc9b9d-3456-4310-9878-b6d3512f378a",
+    "bookingId": "ea56ebf8-1f28-4561-8e45-8388765bd607",
+    "startDate": "2026-06-23T00:00:00.000Z",
+    "endDate": "2026-09-22T23:59:59.000Z",
+    "monthlyRent": 1350000,
+    "depositAmount": 1350000,
+    "depositStatus": "PAID",
+    "depositPaidAt": "2026-06-23T08:08:42.267Z",
+    "depositReference": "123",
+    "paymentDueDay": 5,
+    "paymentMethod": "Chuyển khoản ngân hàng",
+    "electricityRate": 2000,
+    "waterRate": 1500,
+    "utilitiesNotes": "ghi chú 1",
+    "noticeDays": 30,
+    "depositReturnDays": 7,
+    "houseRules": "Không sử dụng phòng vào mục đích trái pháp luật; tuân thủ quy định cư trú, an ninh và phòng cháy chữa cháy.",
+    "inventory": [],
+    "contentSnapshot": {
+      "room": {
+        "id": "4e432555-9723-42ef-a637-ef02559e72f0",
+        "city": "Hồ Chí Minh",
+        "title": "Ở ĐÂU VỪA TIỆN NGHI KTX ( TRỌN GÓI ) 5 PHÚT HUIT",
+        "address": "8 Đường Sơn Kỳ, Phường Tân Sơn Nhì, Hồ Chí Minh",
+        "purpose": "Thuê để ở",
+        "areaText": "50 m2",
+        "district": "Cho thuê phòng trọ Quận Tân Phú",
+        "maxOccupants": 2,
+        "areaSquareMeters": "50"
+      },
+      "parties": {
+        "host": {
+          "id": "16dc9b9d-3456-4310-9878-b6d3512f378a",
+          "email": "12345@gmail.com",
+          "phone": null,
+          "address": null,
+          "fullName": "Phạm quốc thiện"
+        },
+        "renter": {
+          "id": "d90f1857-b665-4962-bdf7-93a7ffd3d4dc",
+          "email": "thiencus@gmail.com",
+          "phone": null,
+          "address": null,
+          "fullName": "thiencus"
+        }
+      },
+      "duration": {
+        "endDate": "2026-09-22T23:59:59.000Z",
+        "startDate": "2026-06-23T00:00:00.000Z",
+        "noticeDays": 30
+      },
+      "inventory": [],
+      "utilities": {
+        "notes": "ghi chú 1",
+        "waterRate": 1500,
+        "electricityRate": 2000
+      },
+      "houseRules": "Không sử dụng phòng vào mục đích trái pháp luật; tuân thủ quy định cư trú, an ninh và phòng cháy chữa cháy.",
+      "legalBasis": [
+        "Bộ luật Dân sự 2015",
+        "Luật Nhà ở 2023 số 27/2023/QH15",
+        "Luật Cư trú 2020",
+        "Luật Giao dịch điện tử 2023"
+      ],
+      "commitments": [
+        "Các bên cam kết thông tin cung cấp là đúng sự thật và tự nguyện ký kết.",
+        "Phòng được sử dụng đúng mục đích ở và tuân thủ quy định về cư trú, an ninh, phòng cháy chữa cháy.",
+        "Mọi sửa đổi sau khi ký phải được hai bên chấp thuận và lưu thành phụ lục hoặc sự kiện hợp đồng."
+      ],
+      "termsVersion": "VN-HOUSING-2023-v1",
+      "contractNumber": "HD-2026-E86082BF",
+      "financialTerms": {
+        "monthlyRent": 1350000,
+        "depositAmount": 1350000,
+        "paymentDueDay": 5,
+        "paymentMethod": "Chuyển khoản ngân hàng",
+        "depositReturnDays": 7
+      },
+      "additionalNotes": "không có"
+    },
+    "contentHash": "0c7326afcbb29d97cc51fb0ad373d44557d4ec43769c979555c41e5400ad8e90",
+    "termsVersion": "VN-HOUSING-2023-v1",
+    "status": "ACTIVE",
+    "hostSignedAt": "2026-06-23T08:06:26.978Z",
+    "hostSignatureName": "Phạm Quốc Thiện",
+    "hostSignatureIp": "::1",
+    "hostSignatureUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+    "renterSignedAt": "2026-06-23T08:06:56.252Z",
+    "renterSignatureName": "thiencus",
+    "renterSignatureIp": "::1",
+    "renterSignatureUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+    "hostHandoverConfirmedAt": "2026-06-23T08:08:50.858Z",
+    "renterHandoverConfirmedAt": "2026-06-23T08:09:18.922Z",
+    "handoverNotes": "xác nhận",
+    "activatedAt": "2026-06-23T08:09:18.922Z",
+    "renewalCount": 0,
+    "terminatedAt": null,
+    "terminationReason": null,
+    "notes": "không có",
+    "createdAt": "2026-06-23T08:02:39.752Z",
+    "updatedAt": "2026-06-23T08:09:18.925Z",
+    "host": {
+      "id": "16dc9b9d-3456-4310-9878-b6d3512f378a",
+      "fullName": "Phạm quốc thiện",
+      "email": "12345@gmail.com"
+    },
+    "renter": {
+      "id": "d90f1857-b665-4962-bdf7-93a7ffd3d4dc",
+      "fullName": "thiencus",
+      "email": "thiencus@gmail.com"
+    },
+    "room": {
+      "id": "4e432555-9723-42ef-a637-ef02559e72f0",
+      "title": "Ở ĐÂU VỪA TIỆN NGHI KTX ( TRỌN GÓI ) 5 PHÚT HUIT",
+      "address": "8 Đường Sơn Kỳ, Phường Tân Sơn Nhì, Hồ Chí Minh"
+    }
+  }
+}
+
+
+ PUT /api/utility-bills/c4117221-8dc6-4533-ba82-608bcba2edfc/approve
+import { NextRequest } from "next/server";
+import { getAuthUser } from "@/lib/auth";
+import { handleApiError, successResponse } from "@/lib/api-error";
+import { prisma } from "@/lib/prisma";
+
+// PUT /api/utility-bills/[billId]/approve - Approve payment proof (host only)
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ billId: string }> }
+) {
+  try {
+    const user = await getAuthUser(request);
+    const { billId } = await params;
+
+    const bill = await prisma.utilityBill.findUnique({
+      where: { id: billId },
+      include: { contract: true },
+    });
+
+    if (!bill) {
+      return handleApiError(new Error("Utility bill not found"));
+    }
+
+    // Only host can approve payment proof
+    if (bill.contract.hostId !== user.userId && user.role !== 'ADMIN') {
+      return handleApiError(new Error("Only host can approve payment proof"));
+    }
+
+    if (!bill.paymentProofUrl) {
+      return handleApiError(new Error("No payment proof submitted"));
+    }
+
+    const updatedBill = await prisma.utilityBill.update({
+      where: { id: billId },
+      data: {
+        status: 'PAID',
+        approvedAt: new Date(),
+      },
+    });
+
+    return successResponse(updatedBill);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+ POST /api/utility-bills/c4117221-8dc6-4533-ba82-608bcba2edfc/proof
+
+PROOF
+import { NextRequest } from "next/server";
+import { getAuthUser } from "@/lib/auth";
+import { handleApiError, successResponse } from "@/lib/api-error";
+import { prisma } from "@/lib/prisma";
+import { z } from "zod";
+
+const submitProofSchema = z.object({
+  paymentProofUrl: z.string().url(),
+});
+
+// POST /api/utility-bills/[billId]/proof - Submit payment proof (tenant only)
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ billId: string }> }
+) {
+  try {
+    const user = await getAuthUser(request);
+    const { billId } = await params;
+    const body = await request.json();
+    const data = submitProofSchema.parse(body);
+
+    const bill = await prisma.utilityBill.findUnique({
+      where: { id: billId },
+      include: { contract: true },
+    });
+
+    if (!bill) {
+      return handleApiError(new Error("Utility bill not found"));
+    }
+
+    // Only renter can submit payment proof
+    if (bill.contract.renterId !== user.userId) {
+      return handleApiError(new Error("Only renter can submit payment proof"));
+    }
+
+    const updatedBill = await prisma.utilityBill.update({
+      where: { id: billId },
+      data: {
+        paymentProofUrl: data.paymentProofUrl,
+        paymentProofSubmittedAt: new Date(),
+      },
+    });
+
+    return successResponse(updatedBill);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+

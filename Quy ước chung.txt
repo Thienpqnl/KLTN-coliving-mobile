@@ -1,0 +1,1315 @@
+Quy ước chung
+Base URL
+Next.js API: http://localhost:3000/api
+AI Service (FastAPI): http://localhost:8000
+Authentication
+Hầu hết endpoint yêu cầu đăng nhập qua một trong hai cách:
+
+Authorization: Bearer <JWT_TOKEN>
+hoặc cookie token (httpOnly, set khi login/register).
+
+Hai kiểu response trong dự án
+Kiểu A — dùng successResponse / handleApiError:
+
+// Thành công
+{ "success": true, "data": { ... } }
+// Lỗi
+{ "success": false, "error": "Validation failed", "errors": { "field": ["message"] } }
+Kiểu B — auth & một số route user (trả thẳng JSON):
+
+{ "message": "..." }
+// hoặc object trực tiếp
+1. AUTHENTICATION
+POST /api/auth/login
+Auth: Không cần
+
+Request Body:
+
+{
+  "email": "user@example.com",
+  "password": "123456"
+}
+Response 200:
+
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "user": {
+    "id": "uuid",
+    "email": "user@example.com",
+    "role": "CUSTOMER"
+  }
+}
+Set cookie token (httpOnly, 1 ngày)
+Response 400:
+
+{ "message": "Missing fields" }
+{ "message": "Email không tồn tại" }
+{ "message": "Sai mật khẩu" }
+Response 500:
+
+{ "message": "Server error", "error": "..." }
+POST /api/auth/register
+Auth: Không cần
+
+Request Body:
+
+{
+  "email": "user@example.com",
+  "password": "123456",
+  "fullName": "Nguyễn Văn A",
+  "role": "CUSTOMER"
+}
+role: "CUSTOMER" | "HOST" (mặc định "CUSTOMER")
+Response 200:
+
+{
+  "user": {
+    "id": "uuid",
+    "email": "user@example.com",
+    "fullName": "Nguyễn Văn A",
+    "role": "CUSTOMER"
+  },
+  "token": "eyJhbGciOiJIUzI1NiIs..."
+}
+Set cookie token
+Response 400:
+
+{ "message": "Missing fields" }
+{ "message": "Email already exists" }
+POST /api/auth/logout
+Auth: Không bắt buộc
+
+Request: Không có body
+
+Response 200:
+
+{ "message": "Logged out successfully" }
+Xóa cookie token
+GET /api/auth/me
+Auth: Bắt buộc
+
+Response 200:
+
+{
+  "id": "uuid",
+  "email": "user@example.com",
+  "name": "Nguyễn Văn A",
+  "fullName": "Nguyễn Văn A",
+  "phone": "0901234567",
+  "gender": "male",
+  "birthDate": "2000-01-01T00:00:00.000Z",
+  "address": "Hà Nội",
+  "avatarUrl": "https://...",
+  "role": "CUSTOMER"
+}
+Response 401: { "message": "Unauthorized" }
+Response 404: { "message": "User not found" }
+
+2. USER PROFILE
+GET /api/user/profile
+Auth: Bắt buộc
+
+Response 200: Giống /api/auth/me + thêm createdAt
+
+PUT /api/user/profile
+Auth: Bắt buộc
+
+Request Body:
+
+{
+  "fullName": "Nguyễn Văn A",
+  "phone": "0901234567",
+  "gender": "male",
+  "birthDate": "2000-01-01",
+  "address": "Hà Nội",
+  "avatarUrl": "https://..."
+}
+fullName bắt buộc, không được rỗng
+Response 200: User object đã cập nhật (giống GET)
+
+Response 400: { "message": "Họ và tên không được để trống" }
+Response 401: { "message": "Unauthorized" }
+
+PUT /api/user/change-password
+Auth: Bắt buộc
+
+Request Body:
+
+{
+  "currentPassword": "old123",
+  "newPassword": "new456"
+}
+Response 200: { "message": "Đã đổi mật khẩu thành công." }
+
+Response 400:
+
+{ "message": "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới." }
+{ "message": "Mật khẩu mới phải có ít nhất 6 ký tự." }
+{ "message": "Mật khẩu mới phải khác mật khẩu hiện tại." }
+{ "message": "Mật khẩu hiện tại không chính xác." }
+GET /api/users/profile
+Auth: Bắt buộc
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "email": "...",
+    "name": "...",
+    "fullName": "...",
+    "phone": "...",
+    "gender": "...",
+    "birthDate": "...",
+    "address": "...",
+    "avatarUrl": "...",
+    "role": "CUSTOMER",
+    "password": "...",
+    "status": "ACTIVE",
+    "createdAt": "...",
+    "updatedAt": "...",
+    "bookings": [
+      {
+        "id": "uuid",
+        "userId": "uuid",
+        "roomId": "uuid",
+        "startDate": "...",
+        "endDate": "...",
+        "status": "PENDING",
+        "room": {
+          "id": "uuid",
+          "title": "...",
+          "priceValue": 5000000,
+          "price": 5000000,
+          "priceText": "5.000.000 đ/tháng",
+          "image": ["https://..."]
+        }
+      }
+    ],
+    "reviews": [
+      {
+        "id": "uuid",
+        "rating": 5,
+        "comment": "...",
+        "room": { "id": "...", "title": "...", "image": ["..."] }
+      }
+    ]
+  }
+}
+PUT /api/users/update
+Auth: Bắt buộc
+
+Request Body:
+
+{
+  "name": "Tên mới",
+  "phone": "0901234567",
+  "gender": "female"
+}
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "name": "Tên mới",
+    "email": "...",
+    "phone": "0901234567",
+    "role": "CUSTOMER",
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+DELETE /api/users/update
+Auth: Bắt buộc
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": { "message": "Account deleted successfully" }
+}
+3. PREFERENCES
+GET /api/preferences
+Auth: Bắt buộc
+
+Response 200:
+
+{
+  "id": "uuid",
+  "userId": "uuid",
+  "budgetMinVnd": "3000000",
+  "budgetMaxVnd": "10000000",
+  "preferredDistrict": "Cầu Giấy",
+  "lifestyleArchetype": "Young Professional",
+  "priorityCleanliness": 4,
+  "prioritySocialEnvironment": 3,
+  "acceptSmokingRoommates": false,
+  "acceptPets": true,
+  "createdAt": "...",
+  "updatedAt": "..."
+}
+Nếu chưa có preferences: {}
+
+Response 401: { "error": "Không được phép truy cập" }
+
+POST /api/preferences
+Auth: Bắt buộc
+
+Request Body:
+
+{
+  "budgetMinVnd": 3000000,
+  "budgetMaxVnd": 10000000,
+  "preferredDistrict": "Cầu Giấy",
+  "lifestyleArchetype": "Young Professional",
+  "priorityCleanliness": 4,
+  "prioritySocialEnvironment": 3,
+  "acceptSmokingRoommates": false,
+  "acceptPets": true
+}
+lifestyleArchetype: "Privacy Seeker" | "Remote Worker" | "Social Butterfly" | "Student" | "Young Professional"
+priorityCleanliness, prioritySocialEnvironment: 1–5 (mặc định 3)
+Response 200:
+
+{
+  "message": "Cập nhật thành công",
+  "preference": { /* object preference như GET */ }
+}
+4. ROOMS
+GET /api/rooms
+Auth: Không cần
+
+Query Params:
+
+Param	Type	Mô tả
+status
+AVAILABLE | OCCUPIED
+Lọc trạng thái
+minPrice
+number
+Giá tối thiểu
+maxPrice
+number
+Giá tối đa
+search
+string
+Tìm theo title/description/address
+page
+number
+Mặc định 1
+limit
+number
+Mặc định 10
+neighborhoods
+string[]
+Lọc khu vực (lặp param)
+amenities
+string[]
+Lọc tiện ích
+roomTypes
+string[]
+Lọc loại phòng
+sortBy
+string
+Sắp xếp
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": {
+    "rooms": [
+      {
+        "id": "uuid",
+        "title": "Phòng trọ Cầu Giấy",
+        "description": "...",
+        "address": "...",
+        "status": "AVAILABLE",
+        "priceValue": 5000000,
+        "price": 5000000,
+        "priceText": "5.000.000 đ/tháng",
+        "areaValue": 25,
+        "area": "25 m2",
+        "district": "Cầu Giấy",
+        "city": "Hà Nội",
+        "image": ["https://..."],
+        "owner": { "id": "...", "name": "...", "fullName": "...", "email": "..." },
+        "amenities": [{ "id": "...", "amenity": { "id": "...", "name": "Wifi" } }],
+        "images": [{ "id": "...", "url": "...", "sortOrder": 0 }]
+      }
+    ],
+    "total": 100,
+    "page": 1,
+    "limit": 10
+  }
+}
+GET /api/rooms/available
+Auth: Không cần
+
+Query Params (bắt buộc):
+
+?startDate=2026-06-01&endDate=2026-12-01
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": [ /* mảng room objects */ ]
+}
+Response 400 (Kiểu A):
+
+{ "success": true, "data": { "error": "startDate and endDate are required" } }
+GET /api/rooms/:id
+Auth: Không cần
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "title": "...",
+    "description": "...",
+    "address": "...",
+    "status": "AVAILABLE",
+    "priceValue": 5000000,
+    "price": 5000000,
+    "area": "25 m2",
+    "image": ["https://..."],
+    "owner": { "id": "...", "name": "...", "email": "..." },
+    "amenities": [...],
+    "images": [...],
+    "reviews": [
+      {
+        "id": "uuid",
+        "rating": 5,
+        "comment": "...",
+        "user": { "id": "...", "name": "...", "email": "..." }
+      }
+    ],
+    "bookings": [...],
+    "cleanlinessRequired": "high",
+    "noiseTolerance": "low",
+    "guestPolicy": "occasionally",
+    "preferredSleepHabit": "normal",
+    "maxOccupants": 4,
+    "currentOccupants": 2,
+    "allowSmoking": false,
+    "allowPets": true
+  }
+}
+PUT /api/rooms/:id
+Auth: Bắt buộc (chỉ owner)
+
+Request Body (tất cả optional):
+
+{
+  "title": "Phòng mới",
+  "description": "Mô tả chi tiết...",
+  "price": 5000000,
+  "area": "25 m2",
+  "address": "123 Đường ABC",
+  "image": ["https://img1.jpg", "https://img2.jpg"],
+  "amenityIds": ["uuid1", "uuid2"]
+}
+Response 200 (Kiểu A): Room object đã cập nhật
+
+DELETE /api/rooms/:id
+Auth: Bắt buộc (chỉ owner)
+
+Response 200 (Kiểu A):
+
+{ "success": true, "data": { "message": "Room deleted successfully" } }
+GET /api/rooms/:id/stats
+Auth: Không cần
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": {
+    "roomId": "uuid",
+    "title": "Phòng trọ Cầu Giấy",
+    "totalBookings": 10,
+    "confirmedBookings": 7,
+    "pendingBookings": 2,
+    "totalReviews": 5,
+    "averageRating": 4.5,
+    "totalRevenue": 35000000,
+    "status": "AVAILABLE"
+  }
+}
+GET /api/rooms/:id/reviews
+Auth: Không cần
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": {
+    "reviews": [
+      {
+        "id": "uuid",
+        "userId": "uuid",
+        "roomId": "uuid",
+        "rating": 5,
+        "comment": "Phòng đẹp",
+        "createdAt": "...",
+        "user": { "id": "...", "name": "..." }
+      }
+    ],
+    "averageRating": 4.5,
+    "totalReviews": 5
+  }
+}
+GET /api/rooms/:id/compatibility
+Auth: Bắt buộc
+
+Response 200 (proxy từ AI service):
+
+{
+  "user_id": "uuid",
+  "room_id": "uuid",
+  "user_info": {
+    "id": "uuid",
+    "name": "Nguyễn Văn A",
+    "email": "...",
+    "preferences": {
+      "budgetMin": 3000000,
+      "budgetMax": 10000000,
+      "preferredDistrict": "cau_giay",
+      "lifestyleArchetype": "Young Professional",
+      "priorityCleanliness": 4,
+      "prioritySocialEnvironment": 3,
+      "acceptSmokingRoommates": false,
+      "acceptPets": true
+    }
+  },
+  "room_info": {
+    "id": "uuid",
+    "title": "Phòng trọ",
+    "price": 5000000,
+    "district": "cau_giay",
+    "requirements": {
+      "cleanlinessRequired": "high",
+      "noiseTolerance": "low",
+      "guestPolicy": "occasionally",
+      "preferredSleepHabit": "normal",
+      "allowSmoking": false,
+      "allowPets": true,
+      "currentOccupants": 2,
+      "maxOccupants": 4
+    }
+  },
+  "scores": {
+    "location_similarity": 0.85,
+    "budget_similarity": 0.92,
+    "smoking_match": 1.0,
+    "pet_match": 1.0,
+    "sleep_similarity": 0.75,
+    "cleanliness_similarity": 0.8,
+    "social_similarity": 0.7,
+    "guest_similarity": 0.65,
+    "occupancy_ratio": 0.5,
+    "roommate_compatibility": 0.72
+  },
+  "reasons": ["Phù hợp ngân sách", "Cùng quận"],
+  "overall_score": 78.5
+}
+Response 401: { "error": "Không được phép truy cập" }
+
+5. HOST — ROOMS UPLOAD
+GET /api/rooms-upload
+Auth: Bắt buộc (HOST)
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": {
+    "rooms": [ /* mảng room của owner */ ]
+  }
+}
+POST /api/rooms-upload/create
+Auth: Bắt buộc
+
+Request Body:
+
+{
+  "title": "Phòng trọ Cầu Giấy",
+  "description": "Mô tả ít nhất 10 ký tự...",
+  "price": 5000000,
+  "area": "25 m2",
+  "address": "123 Đường ABC, Cầu Giấy",
+  "image": ["https://img1.jpg"],
+  "amenityIds": ["uuid1", "uuid2"]
+}
+Response 201 (Kiểu A): Room object vừa tạo
+
+GET /api/rooms-upload/bookings?roomId=uuid
+Auth: Không bắt buộc (nhưng cần roomId)
+
+Query: roomId (bắt buộc)
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid",
+      "userId": "uuid",
+      "roomId": "uuid",
+      "startDate": "...",
+      "endDate": "...",
+      "status": "PENDING",
+      "user": { "id": "...", "name": "...", "email": "..." },
+      "invoice": null
+    }
+  ]
+}
+6. BOOKINGS
+GET /api/bookings
+Auth: Bắt buộc
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid",
+      "userId": "uuid",
+      "roomId": "uuid",
+      "startDate": "2026-06-01T00:00:00.000Z",
+      "endDate": "2026-12-01T00:00:00.000Z",
+      "status": "PENDING",
+      "createdAt": "...",
+      "user": { "id": "...", "name": "...", "email": "..." },
+      "room": {
+        "id": "...",
+        "title": "...",
+        "amenities": [...]
+      },
+      "invoice": null
+    }
+  ]
+}
+POST /api/bookings
+Auth: Bắt buộc
+
+Request Body:
+
+{
+  "roomId": "uuid",
+  "startDate": "2026-06-01",
+  "endDate": "2026-12-01"
+}
+Response 201 (Kiểu A): Booking object
+
+Response 400:
+
+{ "success": false, "error": "Room is not available" }
+{ "success": false, "error": "Room is already booked for bookingService period" }
+GET /api/bookings/:id
+Auth: Bắt buộc (chỉ owner booking)
+
+Response 200 (Kiểu A): Booking chi tiết (kèm room, user, invoice)
+
+PUT /api/bookings/:id
+Auth: Bắt buộc
+
+Request Body:
+
+{
+  "status": "CONFIRMED"
+}
+status: "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED"
+Response 200 (Kiểu A): Booking đã cập nhật
+
+DELETE /api/bookings/:id
+Auth: Bắt buộc
+
+Response 200 (Kiểu A):
+
+{ "success": true, "data": { "message": "Booking cancelled successfully" } }
+GET /api/bookings/stats?roomId=uuid
+Auth: Bắt buộc
+
+Query: roomId (optional)
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": {
+    "total": 20,
+    "pending": 5,
+    "confirmed": 10,
+    "cancelled": 3,
+    "completed": 2
+  }
+}
+GET /api/user/bookings
+Auth: Bắt buộc
+
+Response 200:
+
+[
+  {
+    "id": "uuid",
+    "userId": "uuid",
+    "roomId": "uuid",
+    "startDate": "...",
+    "endDate": "...",
+    "status": "PENDING",
+    "room": {
+      "id": "uuid",
+      "title": "...",
+      "address": "...",
+      "priceValue": 5000000,
+      "price": 5000000,
+      "priceText": "...",
+      "image": ["https://..."]
+    }
+  }
+]
+POST /api/user/bookings
+Auth: Bắt buộc
+
+Request Body:
+
+{
+  "roomId": "uuid",
+  "startDate": "2026-06-01",
+  "endDate": "2026-12-01"
+}
+Response 201: Booking object (format tương tự GET, kèm room.area, room.image)
+
+Response 400: { "message": "Missing required fields" }
+Response 500: { "message": "Failed to create booking" }
+
+7. REVIEWS
+GET /api/reviews
+Auth: Bắt buộc
+
+Response 200 (Kiểu A): Mảng review của user hiện tại
+
+POST /api/reviews
+Auth: Bắt buộc
+
+Request Body:
+
+{
+  "roomId": "uuid",
+  "rating": 5,
+  "comment": "Phòng rất tốt"
+}
+rating: 1–5 (bắt buộc)
+comment: tối đa 500 ký tự (optional)
+Response 201 (Kiểu A):
+
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "userId": "uuid",
+    "roomId": "uuid",
+    "rating": 5,
+    "comment": "Phòng rất tốt",
+    "createdAt": "...",
+    "user": { "id": "...", "name": "...", "email": "..." }
+  }
+}
+Response 400:
+
+{ "success": false, "error": "You can only review rooms you have completed bookings for" }
+{ "success": false, "error": "You have already reviewed reviewService room" }
+GET /api/reviews/:id
+Auth: Không cần
+
+Response 200 (Kiểu A): Review object
+
+PUT /api/reviews/:id
+Auth: Bắt buộc (chỉ owner review)
+
+Request Body:
+
+{
+  "rating": 4,
+  "comment": "Cập nhật comment"
+}
+Response 200 (Kiểu A): Review đã cập nhật
+
+DELETE /api/reviews/:id
+Auth: Bắt buộc (chỉ owner review)
+
+Response 200 (Kiểu A):
+
+{ "success": true, "data": { "message": "Review deleted successfully" } }
+8. AMENITIES
+GET /api/amenities
+Auth: Không cần
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": [
+    { "id": "uuid", "name": "Wifi" },
+    { "id": "uuid", "name": "Điều hòa" }
+  ]
+}
+POST /api/amenities
+Auth: Bắt buộc
+
+Request Body:
+
+{ "name": "Wifi" }
+Response 201 (Kiểu A):
+
+{ "success": true, "data": { "id": "uuid", "name": "Wifi" } }
+GET /api/amenities/:id
+PUT /api/amenities/:id
+DELETE /api/amenities/:id
+PUT Body: { "name": "Tên mới" }
+DELETE Response: { "success": true, "data": { "message": "Amenity deleted successfully" } }
+
+9. FAVORITES
+GET /api/favorites
+Auth: Bắt buộc
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid",
+      "roomId": "uuid",
+      "createdAt": "...",
+      "title": "Phòng trọ",
+      "address": "...",
+      "priceText": "5.000.000 đ/tháng",
+      "priceValue": "5000000",
+      "imageUrl": "https://..."
+    }
+  ]
+}
+GET /api/favorites/:roomId
+Auth: Bắt buộc
+
+Response 200 (Kiểu A):
+
+{ "success": true, "data": { "favorited": true } }
+POST /api/favorites/:roomId
+Auth: Bắt buộc
+
+Response 201 (Kiểu A):
+
+{ "success": true, "data": { "favorited": true } }
+Response 404: { "success": false, "error": "Room not found" }
+
+DELETE /api/favorites/:roomId
+Auth: Bắt buộc
+
+Response 200 (Kiểu A):
+
+{ "success": true, "data": { "favorited": false } }
+10. AI RECOMMENDATIONS
+GET /api/recommendations/rooms?top_k=10
+Auth: Bắt buộc (phải có preferences)
+
+Response 200:
+
+[
+  {
+    "roomId": "uuid",
+    "recommendation_score": 0.85,
+    "location_similarity": 0.9,
+    "budget_similarity": 0.88,
+    "districtId": "cau_giay",
+    "price": 5000000,
+    "roomDetails": {
+      "id": "uuid",
+      "title": "...",
+      "amenities": [...],
+      "images": [...],
+      "owner": { "name": "...", "email": "...", "phone": "..." }
+    }
+  }
+]
+Response 400:
+
+{ "error": "Vui lòng điền thông tin sở thích trước", "recommendations": [] }
+GET /api/recommendations/roommates?room_id=uuid
+Auth: Bắt buộc
+
+Query: room_id (bắt buộc)
+
+Response 200:
+
+[
+  {
+    "roommate_id": "uuid",
+    "compatibility_score": 0.82,
+    "compatibility_reasons": ["Cùng không hút thuốc", "Độ sạch sẽ tương đồng"],
+    "name": "Nguyễn Văn B",
+    "avatar": "https://...",
+    "age": 25,
+    "occupation": "Sinh viên",
+    "cleanliness_level": 4,
+    "social_level": 3,
+    "accept_smoking": false,
+    "accept_pets": true
+  }
+]
+Response 400: { "error": "room_id là bắt buộc" }
+Response 200 (không có match): []
+
+11. HOST BOOKINGS
+GET /api/host/bookings
+Auth: Bắt buộc (HOST)
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid",
+      "status": "PENDING",
+      "startDate": "...",
+      "endDate": "...",
+      "user": {
+        "id": "uuid",
+        "name": "...",
+        "fullName": "...",
+        "email": "...",
+        "phone": "..."
+      },
+      "room": {
+        "id": "uuid",
+        "title": "...",
+        "priceText": "...",
+        "priceValue": "5000000",
+        "address": "..."
+      },
+      "invoice": null
+    }
+  ]
+}
+GET /api/host/bookings/stats
+Auth: Bắt buộc (HOST)
+
+Response 200 (Kiểu A):
+
+{
+  "success": true,
+  "data": {
+    "total": 15,
+    "pending": 3,
+    "confirmed": 8,
+    "completed": 4,
+    "pendingCount": 3,
+    "occupancyPercentage": 60,
+    "projectedRevenue": 40000000
+  }
+}
+12. ADMIN
+Tất cả endpoint admin yêu cầu role: "ADMIN"
+
+GET /api/admin/users?page=1&limit=20&role=CUSTOMER&status=ACTIVE&search=nguyen
+Response 200:
+
+{
+  "data": [
+    {
+      "id": "uuid",
+      "email": "...",
+      "name": "...",
+      "fullName": "...",
+      "phone": "...",
+      "role": "CUSTOMER",
+      "status": "ACTIVE",
+      "createdAt": "...",
+      "updatedAt": "...",
+      "_count": { "bookings": 5, "rooms": 0 }
+    }
+  ],
+  "pagination": {
+    "total": 100,
+    "page": 1,
+    "limit": 20,
+    "totalPages": 5
+  }
+}
+GET /api/admin/users/:id
+Response 200: User object + _count
+
+PATCH /api/admin/users/:id
+Request Body:
+
+{
+  "action": "lock",
+  "reason": "Vi phạm điều khoản",
+  "newRole": "HOST"
+}
+action: "lock" | "unlock" | "delete" | "update_role"
+newRole bắt buộc khi action = "update_role": "CUSTOMER" | "HOST" | "ADMIN"
+Response 200: User object đã cập nhật
+
+POST /api/admin/create-admin
+Auth: Không (dùng secret key)
+
+Request Body:
+
+{
+  "email": "admin@example.com",
+  "password": "123456",
+  "name": "Admin",
+  "fullName": "Quản trị viên",
+  "adminSecret": "your-secret-key"
+}
+Response 201:
+
+{
+  "message": "Admin user created successfully",
+  "user": {
+    "id": "uuid",
+    "email": "admin@example.com",
+    "name": "Admin",
+    "fullName": "Quản trị viên",
+    "role": "ADMIN",
+    "status": "ACTIVE"
+  }
+}
+GET /api/admin/stats/users
+Response 200:
+
+{
+  "total": 500,
+  "tenants": 400,
+  "landlords": 80,
+  "locked": 10,
+  "deleted": 5,
+  "newThisMonth": 25,
+  "byMonth": [
+    { "month": "2025-07", "count": 30 },
+    { "month": "2025-08", "count": 45 }
+  ]
+}
+GET /api/admin/stats/rooms
+Response 200:
+
+{
+  "total": 200,
+  "available": 120,
+  "occupied": 60,
+  "pending": 15,
+  "hidden": 5,
+  "revenue": {
+    "total": 500000000,
+    "completedBookings": 150
+  }
+}
+GET /api/admin/logs?page=1&limit=50&action=lock_user&targetType=user&adminId=uuid
+Response 200:
+
+{
+  "data": [
+    {
+      "id": "uuid",
+      "adminId": "uuid",
+      "targetUserId": "uuid",
+      "action": "lock_user",
+      "targetId": "uuid",
+      "targetType": "user",
+      "oldValue": "{\"status\":\"ACTIVE\"}",
+      "newValue": "{\"status\":\"LOCKED\"}",
+      "description": "Vi phạm điều khoản",
+      "createdAt": "...",
+      "admin": { "id": "...", "name": "...", "email": "..." },
+      "targetUser": { "id": "...", "name": "...", "email": "..." }
+    }
+  ],
+  "pagination": { "total": 50, "page": 1, "limit": 50, "totalPages": 1 }
+}
+GET /api/admin/debug-token
+Auth: Bearer token trong header
+
+Response 200:
+
+{
+  "status": "success",
+  "token_payload": { "userId": "uuid", "role": "ADMIN" },
+  "has_admin_role": true,
+  "message": "✅ Token is valid and has ADMIN role"
+}
+13. UTILITY
+GET /api/test-db
+Response 200:
+
+{ "status": "success", "message": "Kết nối DB thành công" }
+Response error:
+
+{ "status": "error", "message": "Kết nối thất bại", "error": "..." }
+14. AI SERVICE (FastAPI — Port 8000)
+GET /health
+Response 200:
+
+{ "status": "ok", "model": "xgboost_retrained_with_real_features" }
+GET /recommend-room/:user_id?top_k=10
+Response 200:
+
+[
+  {
+    "roomId": "uuid",
+    "recommendation_score": 0.8523,
+    "location_similarity": 0.9,
+    "budget_similarity": 0.88,
+    "smoking_match": 1.0,
+    "pet_match": 1.0,
+    "sleep_similarity": 0.75,
+    "cleanliness_similarity": 0.8,
+    "social_similarity": 0.7,
+    "guest_similarity": 0.65,
+    "occupancy_ratio": 0.5,
+    "districtId": "cau_giay",
+    "price": 5000000
+  }
+]
+GET /match-roommates/:user_id/:roomId
+Response 200:
+
+[
+  {
+    "roommate_id": "uuid",
+    "compatibility_score": 0.82,
+    "compatibility_reasons": ["Cùng không hút thuốc"],
+    "name": "Nguyễn Văn B",
+    "avatar": "/default-avatar.png",
+    "age": 25,
+    "occupation": "Sinh viên",
+    "cleanliness_level": 4,
+    "social_level": 3,
+    "accept_smoking": false,
+    "accept_pets": true
+  }
+]
+GET /compatibility-detail/:user_id/:room_id
+Response 200: (giống /api/rooms/:id/compatibility ở trên)
+
+Response 404:
+
+
+{ "detail": "User xxx not found" }
+
+GET api/landlord/evaluate-applicant/{userId}/{roomId}
+{
+  "status": "SUCCESS",
+  "summary": {
+    "applicant_id": "d90f1857-b665-4962-bdf7-93a7ffd3d4dc",
+    "applicant_name": "thiencus",
+    "roomId": "5827a6d4-c860-4540-b94e-0181e1ebba85",
+    "room_title": "phòng khép kín đầy đủ tiện nghi quận Tân Bình ",
+    "final_compatibility_score": 80.3,
+    "compatibility_level": "ĐỘ TƯƠNG THÍCH CAO",
+    "data_description": "Dữ liệu cho thấy ứng viên có mức độ trùng khớp thông tin cao với các tiêu chí của phòng và thói quen của thành viên hiện tại."
+  },
+  "critical_rules_check": {
+    "has_critical_conflict": false,
+    "is_room_overloaded": false,
+    "smoking_rule_violation": false,
+    "pet_rule_violation": false,
+    "list_of_violations": []
+  },
+  "metric_breakdown_percent": {
+    "cleanliness_match_rate": 95,
+    "sleep_habit_match_rate": 94.4,
+    "social_environment_match_rate": 81.2,
+    "room_policy_compliance_total": 92,
+    "roommate_social_cohesion_total": 7250
+  },
+  "roommate_impact_analysis": {
+    "total_existing_roommates": 2,
+    "highest_similarity_with": "Đặng Hữu Hùng",
+    "lowest_similarity_with": "Lê Kim Hùng",
+    "individual_roommate_scores": [
+      {
+        "roommate_id": "e46d0a27-6b08-4389-962b-b71019c2a584",
+        "roommate_name": "Đặng Hữu Hùng",
+        "match_percent": 85,
+        "cleanliness_gap": 1,
+        "social_gap": 0
+      },
+      {
+        "roommate_id": "d305e874-703e-4efa-9f7e-806c5eda63f7",
+        "roommate_name": "Lê Kim Hùng",
+        "match_percent": 60,
+        "cleanliness_gap": 2,
+        "social_gap": 1
+      }
+    ]
+  },
+  "ai_data_report": "Hệ thống đã hoàn tất xử lý hồ sơ của ứng viên **thiencus** đối với phòng **phòng khép kín đầy đủ tiện nghi quận Tân Bình **. Điểm số tương thích kỹ thuật đạt **80.3%**. • **Đối chiếu quy định phòng:** mức độ ưu tiên ngăn nắp tương đồng cao với yêu cầu của phòng (Ứng viên: 4/5 vs Phòng yêu cầu: 3/5); khung giờ sinh hoạt/ngủ nghỉ đồng bộ với nề nếp chung (Ứng viên thuộc nhóm: Remote Worker - Tiêu chuẩn phòng: early). • **Đối chiếu nhân sự thực tế:** Chỉ số tương thích đạt kết quả cao nhất với thành viên **Đặng Hữu Hùng** (85.0%), và đạt kết quả thấp nhất với thành viên **Lê Kim Hùng** (60.0%) với độ lệch chỉ số cụ thể: Vệ sinh lệch 2/5 bậc, Giao tiếp xã hội lệch 1/5 bậc."
+}
+GET /api/host/bookings  
+{
+  "success": true,
+  "data": [
+    {
+      "id": "6c44e0e3-9d68-4712-bce8-d53ea7d3257f",
+      "userId": "d90f1857-b665-4962-bdf7-93a7ffd3d4dc",
+      "roomId": "5827a6d4-c860-4540-b94e-0181e1ebba85",
+      "startDate": "2026-06-19T00:00:00.000Z",
+      "endDate": "2026-09-18T00:00:00.000Z",
+      "status": "PENDING",
+      "createdAt": "2026-06-19T09:10:50.528Z",
+      "updatedAt": "2026-06-19T09:10:50.528Z",
+      "user": {
+        "id": "d90f1857-b665-4962-bdf7-93a7ffd3d4dc",
+        "name": "thiencus",
+        "fullName": "thiencus",
+        "email": "thiencus@gmail.com",
+        "phone": null
+      },
+      "room": {
+        "id": "5827a6d4-c860-4540-b94e-0181e1ebba85",
+        "title": "phòng khép kín đầy đủ tiện nghi quận Tân Bình ",
+        "priceText": "3.500.000 đ/tháng",
+        "priceValue": 3500000,
+        "address": "Phạm Văn Bạch, Phường 15, 72100, Tân Sơn, Ho Chi Minh City, Vietnam"
+      },
+      "invoice": null,
+      "contract": []
+    }
+  ]
+}
+GET /api/host/occupancy/rooms/5827a6d4-c860-4540-b94e-0181e1ebba85 roomId
+
+{
+  "success": true,
+  "data": [
+    {
+      "id": "9899bff1eab4d8de46701fed8d93a5e2",
+      "roomId": "5827a6d4-c860-4540-b94e-0181e1ebba85",
+      "userId": "d305e874-703e-4efa-9f7e-806c5eda63f7",
+      "joinedAt": "2026-06-19T09:17:51.957Z",
+      "status": "ACTIVE",
+      "terminatedAt": null,
+      "terminationReason": null,
+      "notes": null,
+      "user": {
+        "id": "d305e874-703e-4efa-9f7e-806c5eda63f7",
+        "email": "user44@gmail.com",
+        "name": "Hùng",
+        "fullName": "Lê Kim Hùng",
+        "phone": "0597647928",
+        "avatarUrl": null,
+        "gender": "FEMALE",
+        "birthDate": "1996-02-25T00:00:00.000Z",
+        "address": "HM"
+      }
+    },
+    {
+      "id": "04c10f5890f9072ee3faa13c49a2135e",
+      "roomId": "5827a6d4-c860-4540-b94e-0181e1ebba85",
+      "userId": "e46d0a27-6b08-4389-962b-b71019c2a584",
+      "joinedAt": "2026-06-19T09:17:51.957Z",
+      "status": "ACTIVE",
+      "terminatedAt": null,
+      "terminationReason": null,
+      "notes": null,
+      "user": {
+        "id": "e46d0a27-6b08-4389-962b-b71019c2a584",
+        "email": "user30@gmail.com",
+        "name": "Hùng",
+        "fullName": "Đặng Hữu Hùng",
+        "phone": "0954960082",
+        "avatarUrl": null,
+        "gender": "FEMALE",
+        "birthDate": "2000-01-28T00:00:00.000Z",
+        "address": "CC"
+      }
+    }
+  ]
+}
+
+ GET /api/host/occupancy/occupants/9899bff1eab4d8de46701fed8d93a5e2
+{
+  "success": true,
+  "data": {
+    "id": "9899bff1eab4d8de46701fed8d93a5e2",
+    "roomId": "5827a6d4-c860-4540-b94e-0181e1ebba85",
+    "userId": "d305e874-703e-4efa-9f7e-806c5eda63f7",
+    "joinedAt": "2026-06-19T09:17:51.957Z",
+    "status": "ACTIVE",
+    "terminatedAt": null,
+    "terminationReason": null,
+    "notes": null,
+    "user": {
+      "id": "d305e874-703e-4efa-9f7e-806c5eda63f7",
+      "email": "user44@gmail.com",
+      "name": "Hùng",
+      "fullName": "Lê Kim Hùng",
+      "phone": "0597647928",
+      "avatarUrl": null,
+      "gender": "FEMALE",
+      "birthDate": "1996-02-25T00:00:00.000Z",
+      "address": "HM",
+      "createdAt": "2024-05-16T00:00:00.000Z",
+      "role": "CUSTOMER"
+    },
+    "room": {
+      "id": "5827a6d4-c860-4540-b94e-0181e1ebba85",
+      "title": "phòng khép kín đầy đủ tiện nghi quận Tân Bình ",
+      "address": "Phạm Văn Bạch, Phường 15, 72100, Tân Sơn, Ho Chi Minh City, Vietnam",
+      "priceValue": 3500000
+    }
+  }
+}
+
+GET /api/host/occupancy/rooms/5827a6d4-c860-4540-b94e-0181e1ebba85/history
+
+{
+  "success": true,
+  "data": [
+    {
+      "id": "9899bff1eab4d8de46701fed8d93a5e2",
+      "roomId": "5827a6d4-c860-4540-b94e-0181e1ebba85",
+      "userId": "d305e874-703e-4efa-9f7e-806c5eda63f7",
+      "joinedAt": "2026-06-19T09:17:51.957Z",
+      "status": "ACTIVE",
+      "terminatedAt": null,
+      "terminationReason": null,
+      "notes": null,
+      "user": {
+        "id": "d305e874-703e-4efa-9f7e-806c5eda63f7",
+        "email": "user44@gmail.com",
+        "name": "Hùng",
+        "fullName": "Lê Kim Hùng",
+        "phone": "0597647928",
+        "avatarUrl": null
+      }
+    },
+    {
+      "id": "04c10f5890f9072ee3faa13c49a2135e",
+      "roomId": "5827a6d4-c860-4540-b94e-0181e1ebba85",
+      "userId": "e46d0a27-6b08-4389-962b-b71019c2a584",
+      "joinedAt": "2026-06-19T09:17:51.957Z",
+      "status": "ACTIVE",
+      "terminatedAt": null,
+      "terminationReason": null,
+      "notes": null,
+      "user": {
+        "id": "e46d0a27-6b08-4389-962b-b71019c2a584",
+        "email": "user30@gmail.com",
+        "name": "Hùng",
+        "fullName": "Đặng Hữu Hùng",
+        "phone": "0954960082",
+        "avatarUrl": null
+      }
+    }
+  ]
+}
