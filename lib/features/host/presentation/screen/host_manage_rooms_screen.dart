@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_kltn/features/host/presentation/bloc/host_rooms/host_rooms_bloc.dart';
 import 'package:flutter_application_kltn/features/host/presentation/bloc/host_rooms/host_rooms_event.dart';
 import 'package:flutter_application_kltn/features/host/presentation/bloc/host_rooms/host_rooms_state.dart';
-import 'package:flutter_application_kltn/features/shared_resources/presentation/screens/shared_resources_screen.dart';
+import 'package:flutter_application_kltn/features/shared_resources/presentation/screens/host_shared_resources_screen.dart';
+import 'package:flutter_application_kltn/features/utility_bills/presentation/screens/utility_bills_host_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class HostManageRoomsScreen extends StatefulWidget {
@@ -188,7 +189,7 @@ class _HostManageRoomsScreenState extends State<HostManageRoomsScreen> {
                                         context,
                                         MaterialPageRoute(
                                           builder: (context) =>
-                                              SharedResourcesScreen(
+                                              HostSharedResourcesScreen(
                                                 roomId: room.id,
                                               ),
                                         ),
@@ -196,6 +197,32 @@ class _HostManageRoomsScreenState extends State<HostManageRoomsScreen> {
                                     },
                                     icon: const Icon(Icons.devices, size: 16),
                                     label: const Text("Tài nguyên"),
+                                    style: OutlinedButton.styleFrom(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              UtilityBillsHostScreen(
+                                                roomId: room.id,
+                                              ),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.water_drop,
+                                      size: 16,
+                                    ),
+                                    label: const Text("Điện nước"),
                                     style: OutlinedButton.styleFrom(
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(8),

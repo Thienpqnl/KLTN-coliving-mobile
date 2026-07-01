@@ -47,7 +47,7 @@ class SharedResourceRemoteDataSourceImpl
   }) async {
     try {
       final response = await apiClient.post(
-        '/api/$roomId/shared-resources/bookings',
+        '/rooms/$roomId/shared-resources/bookings',
         data: {
           'resourceId': resourceId,
           'title': title,

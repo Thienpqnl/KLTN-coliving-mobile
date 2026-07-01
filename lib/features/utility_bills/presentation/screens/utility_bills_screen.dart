@@ -188,22 +188,6 @@ class _UtilityBillsScreenState extends State<UtilityBillsScreen> {
                 ),
               ),
             ],
-            if (bill.isPending && bill.hasPaymentProof) ...[
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
-                onPressed: () {
-                  context.read<UtilityBillBloc>().add(
-                    ApprovePaymentProof(bill.id),
-                  );
-                },
-                icon: const Icon(Icons.check_circle),
-                label: const Text('Duyệt thanh toán'),
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 44),
-                  backgroundColor: Colors.green,
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -217,8 +201,8 @@ class _UtilityBillsScreenState extends State<UtilityBillsScreen> {
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: label == 'Điện'
-                ? Colors.yellow.withOpacity(0.1)
-                : Colors.blue.withOpacity(0.1),
+                ? Colors.yellow.withValues(alpha: 0.1)
+                : Colors.blue.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(
@@ -275,7 +259,7 @@ class _UtilityBillsScreenState extends State<UtilityBillsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(

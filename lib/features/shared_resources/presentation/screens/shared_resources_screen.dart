@@ -332,48 +332,6 @@ class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
               ),
             ],
           ),
-          if (booking.status == 'PENDING') ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      context.read<SharedResourceBloc>().add(
-                        UpdateBookingStatus(
-                          bookingId: booking.id,
-                          status: 'APPROVED',
-                        ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      minimumSize: const Size(0, 32),
-                    ),
-                    child: const Text('Duyệt', style: TextStyle(fontSize: 12)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      context.read<SharedResourceBloc>().add(
-                        UpdateBookingStatus(
-                          bookingId: booking.id,
-                          status: 'CANCELLED',
-                        ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      minimumSize: const Size(0, 32),
-                    ),
-                    child: const Text('Hủy', style: TextStyle(fontSize: 12)),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );

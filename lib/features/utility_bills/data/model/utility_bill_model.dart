@@ -44,8 +44,12 @@ class UtilityBillModel extends UtilityBillEntity {
           ? DateTime.parse(json['approvedAt'])
           : null,
       notes: json['notes']?.toString() ?? '',
-      createdAt: DateTime.parse(json['createdAt']?.toString() ?? DateTime.now().toIso8601String()),
-      updatedAt: DateTime.parse(json['updatedAt']?.toString() ?? DateTime.now().toIso8601String()),
+      createdAt: DateTime.parse(
+        json['createdAt']?.toString() ?? DateTime.now().toIso8601String(),
+      ),
+      updatedAt: DateTime.parse(
+        json['updatedAt']?.toString() ?? DateTime.now().toIso8601String(),
+      ),
     );
   }
 
@@ -56,8 +60,6 @@ class UtilityBillModel extends UtilityBillEntity {
   }
 
   Map<String, dynamic> toJsonForProof() {
-    return {
-      'paymentProofUrl': paymentProofUrl,
-    };
+    return {'paymentProofUrl': paymentProofUrl};
   }
 }
