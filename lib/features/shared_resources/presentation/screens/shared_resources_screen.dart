@@ -1,8 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_application_kltn/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:flutter_application_kltn/features/auth/presentation/bloc/auth_state.dart';
+import 'package:flutter_application_kltn/features/notification/data/datasources/notification_local_datasource.dart';
+import 'package:flutter_application_kltn/features/notification/domain/factories/notification_factory.dart';
+import 'package:flutter_application_kltn/features/notification/presentation/bloc/notification_bloc.dart';
 import 'package:flutter_application_kltn/features/shared_resources/domain/entities/shared_resource.dart';
 import 'package:flutter_application_kltn/features/shared_resources/presentation/bloc/shared_resource_bloc.dart';
 import 'package:flutter_application_kltn/features/shared_resources/presentation/bloc/shared_resource_event.dart';
 import 'package:flutter_application_kltn/features/shared_resources/presentation/bloc/shared_resource_state.dart';
+import 'package:flutter_application_kltn/injection/service_locator.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -16,14 +24,37 @@ class SharedResourcesScreen extends StatefulWidget {
 }
 
 class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
+  static const Duration _refreshInterval = Duration(seconds: 12);
+
   DateTime _selectedDay = DateTime.now();
   DateTime _focusedDay = DateTime.now();
   CalendarFormat _calendarFormat = CalendarFormat.month;
+  Timer? _refreshTimer;
+  final Map<String, String> _bookingStatusById = {};
+  bool _hasInitialStatusSnapshot = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(
+      _LifecycleObserver(onResumed: _refreshData),
+    );
     context.read<SharedResourceBloc>().add(FetchSharedResources(widget.roomId));
+    _refreshTimer = Timer.periodic(_refreshInterval, (_) => _refreshData());
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(_LifecycleObserver.instance);
+    super.dispose();
+  }
+
+  Future<void> _refreshData() async {
+    if (!mounted) return;
+    context.read<SharedResourceBloc>().add(
+      RefreshSharedResources(widget.roomId),
+    );
   }
 
   @override
@@ -43,6 +74,8 @@ class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(SnackBar(content: Text(state.message)));
+          } else if (state is SharedResourceLoaded) {
+            _processBookingStatusChanges(state.resources);
           } else if (state is SharedResourceFailure) {
             ScaffoldMessenger.of(
               context,
@@ -56,20 +89,23 @@ class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
             if (state.resources.isEmpty) {
               return const Center(child: Text('Không có tài nguyên nào'));
             }
-            return Column(
-              children: [
-                _buildCalendar(state.resources),
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: state.resources.length,
-                    itemBuilder: (context, index) {
-                      final resource = state.resources[index];
-                      return _buildResourceCard(resource);
-                    },
+            return RefreshIndicator(
+              onRefresh: _refreshData,
+              child: Column(
+                children: [
+                  _buildCalendar(state.resources),
+                  Expanded(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: state.resources.length,
+                      itemBuilder: (context, index) {
+                        final resource = state.resources[index];
+                        return _buildResourceCard(resource);
+                      },
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           } else if (state is SharedResourceFailure) {
             return Center(child: Text('Đã xảy ra lỗi: ${state.error}'));
@@ -78,6 +114,86 @@ class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
         },
       ),
     );
+  }
+
+  void _processBookingStatusChanges(List<SharedResourceEntity> resources) {
+    final authState = context.read<AuthBloc>().state;
+    if (authState is! LoginSuccess) {
+      return;
+    }
+
+    final currentUserId = authState.user.id;
+    final latestStatuses = <String, String>{};
+    final approvedBookings = <_ApprovedBookingInfo>[];
+
+    for (final resource in resources) {
+      for (final booking in resource.resourceBookings) {
+        if (booking.userId != currentUserId) {
+          continue;
+        }
+
+        final normalizedStatus = booking.status.toUpperCase();
+        latestStatuses[booking.id] = normalizedStatus;
+
+        final previousStatus = _bookingStatusById[booking.id];
+        if (_hasInitialStatusSnapshot &&
+            previousStatus != null &&
+            previousStatus != 'APPROVED' &&
+            normalizedStatus == 'APPROVED') {
+          approvedBookings.add(
+            _ApprovedBookingInfo(
+              bookingId: booking.id,
+              resourceId: booking.resourceId,
+              resourceName: resource.name,
+              bookingTitle: booking.title,
+            ),
+          );
+        }
+      }
+    }
+
+    _bookingStatusById
+      ..clear()
+      ..addAll(latestStatuses);
+
+    _hasInitialStatusSnapshot = true;
+
+    for (final booking in approvedBookings) {
+      unawaited(_createBookingApprovedNotification(currentUserId, booking));
+    }
+  }
+
+  Future<void> _createBookingApprovedNotification(
+    String userId,
+    _ApprovedBookingInfo booking,
+  ) async {
+    try {
+      final localDataSource = getIt<NotificationLocalDataSource>();
+      final notification =
+          NotificationFactory.createBookingApprovedNotification(
+            userId: userId,
+            bookingId: booking.bookingId,
+            resourceId: booking.resourceId,
+            resourceName: booking.resourceName,
+            bookingTitle: booking.bookingTitle,
+          );
+
+      await localDataSource.saveNotification(notification);
+
+      if (!mounted) {
+        return;
+      }
+
+      context.read<NotificationBloc>().add(
+        NewNotificationReceived(notification),
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Yeu cau "${booking.bookingTitle}" da duoc duyet'),
+        ),
+      );
+    } catch (_) {}
   }
 
   Widget _buildCalendar(List<SharedResourceEntity> resources) {
@@ -379,7 +495,9 @@ class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
   void _showBookingDialog(SharedResourceEntity resource) {
     final titleController = TextEditingController();
     DateTime? startTime;
-    DateTime? endTime;
+    int selectedDurationMinutes = 30;
+
+    final durationOptions = <int>[30, 60, 120, 180, 240]; // 30p, 1h, 2h, 3h, 4h
 
     showDialog(
       context: context,
@@ -438,62 +556,108 @@ class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
                     }
                   },
                 ),
-                const SizedBox(height: 8),
-                ListTile(
-                  title: Text(
-                    endTime != null
-                        ? DateFormat('dd/MM/yyyy HH:mm').format(endTime!)
-                        : 'Chọn thời gian kết thúc',
+                const SizedBox(height: 16),
+                if (startTime != null) ...[
+                  const Text(
+                    'Khoảng thời gian:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
-                  trailing: const Icon(Icons.calendar_today),
-                  onTap: () async {
-                    if (startTime == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Vui lòng chọn thời gian bắt đầu trước',
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: durationOptions.map((duration) {
+                      String label;
+                      if (duration == 30) {
+                        label = '30 phút';
+                      } else if (duration == 60) {
+                        label = '1 tiếng';
+                      } else if (duration == 120) {
+                        label = '2 tiếng';
+                      } else if (duration == 180) {
+                        label = '3 tiếng';
+                      } else {
+                        label = '4 tiếng';
+                      }
+
+                      return ChoiceChip(
+                        label: Text(label),
+                        selected: selectedDurationMinutes == duration,
+                        onSelected: (selected) {
+                          setState(() {
+                            if (selected) {
+                              selectedDurationMinutes = duration;
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.blue[50],
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.info, color: Colors.blue[700], size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Thời gian kết thúc: ${DateFormat('HH:mm').format(startTime!.add(Duration(minutes: selectedDurationMinutes)))}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color:
+                                  selectedDurationMinutes >
+                                      resource.maxDurationMinutes
+                                  ? Colors.red
+                                  : Colors.green[700],
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                      );
-                      return;
-                    }
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: startTime!,
-                      firstDate: startTime!,
-                      lastDate: startTime!.add(const Duration(days: 1)),
-                    );
-                    if (picked != null) {
-                      final time = await showTimePicker(
-                        context: context,
-                        initialTime: TimeOfDay.fromDateTime(
-                          startTime!.add(const Duration(minutes: 30)),
+                      ],
+                    ),
+                  ),
+                  if (selectedDurationMinutes >
+                      resource.maxDurationMinutes) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.red[50],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red[300]!),
+                      ),
+                      child: Text(
+                        'Cảnh báo: Thời lượng tối đa là ${resource.maxDurationMinutes} phút',
+                        style: TextStyle(fontSize: 12, color: Colors.red[700]),
+                      ),
+                    ),
+                  ],
+                ] else ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[100],
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.info, color: Colors.grey[600], size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Vui lòng chọn thời gian bắt đầu trước',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
+                          ),
                         ),
-                      );
-                      if (time != null) {
-                        setState(() {
-                          endTime = DateTime(
-                            picked.year,
-                            picked.month,
-                            picked.day,
-                            time.hour,
-                            time.minute,
-                          );
-                        });
-                      }
-                    }
-                  },
-                ),
-                if (startTime != null && endTime != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Thời lượng: ${endTime!.difference(startTime!).inMinutes} phút',
-                    style: TextStyle(
-                      color:
-                          endTime!.difference(startTime!).inMinutes >
-                              resource.maxDurationMinutes
-                          ? Colors.red
-                          : Colors.green,
+                      ],
                     ),
                   ),
                 ],
@@ -507,9 +671,7 @@ class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
             ),
             ElevatedButton(
               onPressed: () {
-                if (titleController.text.isEmpty ||
-                    startTime == null ||
-                    endTime == null) {
+                if (titleController.text.isEmpty || startTime == null) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Vui lòng điền đầy đủ thông tin'),
@@ -517,18 +679,7 @@ class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
                   );
                   return;
                 }
-                if (endTime!.isBefore(startTime!)) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Thời gian kết thúc phải sau thời gian bắt đầu',
-                      ),
-                    ),
-                  );
-                  return;
-                }
-                if (endTime!.difference(startTime!).inMinutes >
-                    resource.maxDurationMinutes) {
+                if (selectedDurationMinutes > resource.maxDurationMinutes) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
@@ -538,12 +689,15 @@ class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
                   );
                   return;
                 }
+                final endTime = startTime!.add(
+                  Duration(minutes: selectedDurationMinutes),
+                );
                 context.read<SharedResourceBloc>().add(
                   CreateBooking(
                     resourceId: resource.id,
                     title: titleController.text,
                     startTime: startTime!,
-                    endTime: endTime!,
+                    endTime: endTime,
                   ),
                 );
                 Navigator.pop(context);
@@ -554,5 +708,39 @@ class _SharedResourcesScreenState extends State<SharedResourcesScreen> {
         ),
       ),
     );
+  }
+}
+
+class _ApprovedBookingInfo {
+  final String bookingId;
+  final String resourceId;
+  final String resourceName;
+  final String bookingTitle;
+
+  const _ApprovedBookingInfo({
+    required this.bookingId,
+    required this.resourceId,
+    required this.resourceName,
+    required this.bookingTitle,
+  });
+}
+
+class _LifecycleObserver with WidgetsBindingObserver {
+  static final _LifecycleObserver instance = _LifecycleObserver._();
+
+  VoidCallback? onResumed;
+
+  _LifecycleObserver._();
+
+  factory _LifecycleObserver({required VoidCallback onResumed}) {
+    instance.onResumed = onResumed;
+    return instance;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      onResumed?.call();
+    }
   }
 }

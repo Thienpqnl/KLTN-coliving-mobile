@@ -221,8 +221,8 @@ class _UtilityBillsHostScreenState extends State<UtilityBillsHostScreen> {
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: label == 'Điện'
-                ? Colors.yellow.withOpacity(0.1)
-                : Colors.blue.withOpacity(0.1),
+                ? Colors.yellow.withValues(alpha: 0.1)
+                : Colors.blue.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(
@@ -279,7 +279,7 @@ class _UtilityBillsHostScreenState extends State<UtilityBillsHostScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -381,13 +381,10 @@ class _UtilityBillsHostScreenState extends State<UtilityBillsHostScreen> {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Vùng màu đen mờ phía sau ảnh
               GestureDetector(
                 onTap: () => Navigator.of(context).pop(),
-                child: Container(color: Colors.black.withOpacity(0.85)),
+                child: Container(color: Colors.black.withValues(alpha: 0.85)),
               ),
-
-              // Hình ảnh hiển thị, có tính năng dùng 2 ngón tay thu phóng
               InteractiveViewer(
                 panEnabled: true,
                 minScale: 0.5,
@@ -411,8 +408,6 @@ class _UtilityBillsHostScreenState extends State<UtilityBillsHostScreen> {
                   },
                 ),
               ),
-
-              // Nút bấm X để tắt nằm ở góc trên bên phải
               Positioned(
                 top: MediaQuery.of(context).padding.top + 10,
                 right: 20,

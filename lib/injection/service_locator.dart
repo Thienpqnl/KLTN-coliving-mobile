@@ -1,5 +1,6 @@
 import 'package:flutter_application_kltn/core/network/api_client.dart';
 import 'package:flutter_application_kltn/core/services/geocoding_service.dart';
+import 'package:flutter_application_kltn/core/services/notification_service.dart';
 import 'package:flutter_application_kltn/core/storage/token_storage.dart';
 import 'package:flutter_application_kltn/features/auth/data/datasource/auth_remote_datasource.dart';
 import 'package:flutter_application_kltn/features/auth/data/repositories/auth_repository_impl.dart';
@@ -13,6 +14,11 @@ import 'package:flutter_application_kltn/features/host/data/repositories/host_re
 import 'package:flutter_application_kltn/features/host/domain/repositories/host_repository.dart';
 import 'package:flutter_application_kltn/features/host/presentation/bloc/host_bookings/host_bookings_bloc.dart';
 import 'package:flutter_application_kltn/features/host/presentation/bloc/host_rooms/host_rooms_bloc.dart';
+import 'package:flutter_application_kltn/features/notification/data/datasources/notification_local_datasource.dart';
+import 'package:flutter_application_kltn/features/notification/data/repositories/notification_repository_impl.dart';
+import 'package:flutter_application_kltn/features/notification/domain/repositories/notification_repository.dart';
+import 'package:flutter_application_kltn/features/notification/domain/usecases/notification_usecases.dart';
+import 'package:flutter_application_kltn/features/notification/presentation/bloc/notification_bloc.dart';
 import 'package:flutter_application_kltn/features/occupancy/data/datasources/occupancy_remote_datasource.dart';
 import 'package:flutter_application_kltn/features/occupancy/data/repositories/occupancy_repository_impl.dart';
 import 'package:flutter_application_kltn/features/occupancy/domain/repositories/occupancy_repository.dart';
@@ -163,6 +169,61 @@ Future<void> setupLocator() async {
   getIt.registerLazySingleton<OccupancyRepository>(
     () => OccupancyRepositoryImpl(
       remoteDataSource: getIt<OccupancyRemoteDataSource>(),
+    ),
+  );
+
+  // 5. Notification Module
+  getIt.registerLazySingleton<NotificationService>(() => NotificationService());
+
+  getIt.registerLazySingleton<NotificationLocalDataSource>(
+    () => NotificationLocalDataSourceImpl(
+      secureStorage: getIt<FlutterSecureStorage>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<NotificationRepository>(
+    () => NotificationRepositoryImpl(
+      localDataSource: getIt<NotificationLocalDataSource>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<GetNotifications>(
+    () => GetNotifications(getIt<NotificationRepository>()),
+  );
+
+  getIt.registerLazySingleton<GetUnreadNotifications>(
+    () => GetUnreadNotifications(getIt<NotificationRepository>()),
+  );
+
+  getIt.registerLazySingleton<GetUnreadCount>(
+    () => GetUnreadCount(getIt<NotificationRepository>()),
+  );
+
+  getIt.registerLazySingleton<MarkAsRead>(
+    () => MarkAsRead(getIt<NotificationRepository>()),
+  );
+
+  getIt.registerLazySingleton<MarkAllAsRead>(
+    () => MarkAllAsRead(getIt<NotificationRepository>()),
+  );
+
+  getIt.registerLazySingleton<DeleteNotification>(
+    () => DeleteNotification(getIt<NotificationRepository>()),
+  );
+
+  getIt.registerLazySingleton<DeleteAllNotifications>(
+    () => DeleteAllNotifications(getIt<NotificationRepository>()),
+  );
+
+  getIt.registerFactory<NotificationBloc>(
+    () => NotificationBloc(
+      getNotifications: getIt<GetNotifications>(),
+      getUnreadNotifications: getIt<GetUnreadNotifications>(),
+      getUnreadCount: getIt<GetUnreadCount>(),
+      markAsRead: getIt<MarkAsRead>(),
+      markAllAsRead: getIt<MarkAllAsRead>(),
+      deleteNotification: getIt<DeleteNotification>(),
+      deleteAllNotifications: getIt<DeleteAllNotifications>(),
     ),
   );
 }

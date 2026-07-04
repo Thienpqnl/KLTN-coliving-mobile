@@ -21,6 +21,16 @@ class SharedResourceBloc
       }
     });
 
+    on<RefreshSharedResources>((event, emit) async {
+      _currentRoomId = event.roomId;
+      try {
+        final resources = await repository.getSharedResources(event.roomId);
+        emit(SharedResourceLoaded(resources: resources));
+      } catch (e) {
+        emit(SharedResourceFailure(e.toString()));
+      }
+    });
+
     on<CreateBooking>((event, emit) async {
       try {
         await repository.createBooking(
@@ -35,6 +45,7 @@ class SharedResourceBloc
           final resources = await repository.getSharedResources(
             _currentRoomId!,
           );
+
           emit(SharedResourceLoaded(resources: resources));
         }
       } catch (e) {

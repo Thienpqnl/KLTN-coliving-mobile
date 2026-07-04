@@ -1,3 +1,4 @@
+import 'package:flutter_application_kltn/core/services/notification_service.dart';
 import 'package:flutter_application_kltn/core/storage/token_storage.dart';
 import 'package:flutter_application_kltn/features/auth/domain/usecase/register_usecase.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,6 +28,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         email: event.email,
         password: event.password,
       );
+
+      await setupNotificationSubscriptions(user.id);
 
       emit(LoginSuccess(user: user));
     } catch (e) {
@@ -60,6 +63,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       tokenStorage.clear();
       if (token != null && token.isNotEmpty) {
         final userEntity = await loginUseCase.getCurrentUser();
+        await setupNotificationSubscriptions(userEntity.id);
         emit(LoginSuccess(user: userEntity));
       } else {
         emit(AuthFailure(errorMessage: 'Chưa đăng nhập'));
@@ -68,5 +72,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await tokenStorage.clear();
       emit(AuthFailure(errorMessage: 'Phiên đăng nhập hết hạn'));
     }
+  }
+
+  Future<void> setupNotificationSubscriptions(String userId) async {
+    final notificationService = NotificationService();
+    await notificationService.registerDeviceToken(userId);
+    await notificationService.subscribeToTopic('user_$userId');
   }
 }

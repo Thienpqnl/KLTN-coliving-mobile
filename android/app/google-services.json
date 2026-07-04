@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "539727698652",
+    "project_id": "my-coliving",
+    "storage_bucket": "my-coliving.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:539727698652:android:4f39e0ac6f3fea45b8b219",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_kltn"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAln1dNXnZkTk21Ce0x13UP6zhAsL8a3ww"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

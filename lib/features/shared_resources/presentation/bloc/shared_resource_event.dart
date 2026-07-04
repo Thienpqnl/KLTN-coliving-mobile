@@ -5,6 +5,11 @@ class FetchSharedResources extends SharedResourceEvent {
   FetchSharedResources(this.roomId);
 }
 
+class RefreshSharedResources extends SharedResourceEvent {
+  final String roomId;
+  RefreshSharedResources(this.roomId);
+}
+
 class CreateBooking extends SharedResourceEvent {
   final String resourceId;
   final String title;

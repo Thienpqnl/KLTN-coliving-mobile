@@ -1,4 +1,6 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_application_kltn/core/services/notification_service.dart';
 import 'package:flutter_application_kltn/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:flutter_application_kltn/features/auth/presentation/bloc/auth_event.dart';
 import 'package:flutter_application_kltn/features/auth/presentation/bloc/auth_state.dart';
@@ -13,6 +15,8 @@ import 'package:flutter_application_kltn/features/host/presentation/screen/host_
 import 'package:flutter_application_kltn/features/host/presentation/screen/host_manage_rooms_screen.dart';
 import 'package:flutter_application_kltn/features/host/presentation/screen/host_occupant_screen.dart';
 import 'package:flutter_application_kltn/features/host/presentation/screen/host_room_detail_screen.dart';
+import 'package:flutter_application_kltn/features/notification/presentation/bloc/notification_bloc.dart';
+import 'package:flutter_application_kltn/features/notification/presentation/screens/notification_screen.dart';
 import 'package:flutter_application_kltn/features/occupancy/presentation/bloc/occupancy_bloc.dart';
 import 'package:flutter_application_kltn/features/room/data/model/room_model.dart';
 import 'package:flutter_application_kltn/features/profile/presentation/bloc/profile_bloc.dart';
@@ -34,6 +38,7 @@ import 'package:flutter_application_kltn/injection/service_locator.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
+import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +51,12 @@ Future<void> main() async {
   if (mapsImplementation is GoogleMapsFlutterAndroid) {
     mapsImplementation.useAndroidViewSurface = true;
   }
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  final notificationService = NotificationService();
+  await notificationService.initialize();
+  await notificationService.getMyDeviceToken();
   await setupLocator();
   runApp(const MyApp());
 }
@@ -67,6 +78,9 @@ class MyApp extends StatelessWidget {
         BlocProvider<UtilityBillBloc>(create: (_) => getIt<UtilityBillBloc>()),
         BlocProvider<SharedResourceBloc>(
           create: (_) => getIt<SharedResourceBloc>(),
+        ),
+        BlocProvider<NotificationBloc>(
+          create: (_) => getIt<NotificationBloc>(),
         ),
       ],
       child: MaterialApp(
@@ -108,6 +122,8 @@ class MyApp extends StatelessWidget {
                     CompatibilityDetailScreen(compatibility: compEntity),
               );
             case '/host_home':
+              final args = settings.arguments as Map<String, dynamic>;
+              final hostUserId = args['userId'] ?? '';
               return MaterialPageRoute(
                 builder: (context) => MultiBlocProvider(
                   providers: [
@@ -122,7 +138,19 @@ class MyApp extends StatelessWidget {
                             ..add(FetchHostDashboardData()),
                     ),
                   ],
-                  child: const HostDashboardScreen(),
+                  child: HostDashboardScreen(userId: hostUserId),
+                ),
+              );
+            case '/notifications':
+              final args = settings.arguments as Map<String, dynamic>;
+              final userId = args['userId'] ?? '';
+
+              return MaterialPageRoute(
+                builder: (context) => BlocProvider<NotificationBloc>(
+                  create: (context) =>
+                      getIt<NotificationBloc>()
+                        ..add(FetchNotifications(userId)),
+                  child: NotificationScreen(userId: userId),
                 ),
               );
             case '/host_rooms':
@@ -215,7 +243,6 @@ class MyApp extends StatelessWidget {
               return null;
           }
         },
-
         home: BlocBuilder<AuthBloc, AuthState>(
           builder: (context, state) {
             if (state is AuthLoading || state is AuthInitial) {
@@ -240,7 +267,7 @@ class MyApp extends StatelessWidget {
                             ..add(FetchHostDashboardData()),
                     ),
                   ],
-                  child: const HostDashboardScreen(),
+                  child: HostDashboardScreen(userId: state.user.id),
                 );
               } else {
                 return const Scaffold(

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_kltn/features/notification/data/datasources/notification_local_datasource.dart';
+import 'package:flutter_application_kltn/features/notification/domain/factories/notification_factory.dart';
 import 'package:flutter_application_kltn/features/shared_resources/domain/entities/shared_resource.dart';
 import 'package:flutter_application_kltn/features/shared_resources/presentation/bloc/shared_resource_bloc.dart';
 import 'package:flutter_application_kltn/features/shared_resources/presentation/bloc/shared_resource_event.dart';
 import 'package:flutter_application_kltn/features/shared_resources/presentation/bloc/shared_resource_state.dart';
+import 'package:flutter_application_kltn/injection/service_locator.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -20,6 +23,7 @@ class _HostSharedResourcesScreenState extends State<HostSharedResourcesScreen> {
   DateTime _selectedDay = DateTime.now();
   DateTime _focusedDay = DateTime.now();
   CalendarFormat _calendarFormat = CalendarFormat.month;
+  _PendingApprovalNotification? _pendingApprovalNotification;
 
   @override
   void initState() {
@@ -41,10 +45,15 @@ class _HostSharedResourcesScreenState extends State<HostSharedResourcesScreen> {
               context,
             ).showSnackBar(SnackBar(content: Text(state.message)));
           } else if (state is BookingStatusUpdated) {
+            if (_pendingApprovalNotification != null) {
+              _createApprovalNotification(_pendingApprovalNotification!);
+              _pendingApprovalNotification = null;
+            }
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(SnackBar(content: Text(state.message)));
           } else if (state is SharedResourceFailure) {
+            _pendingApprovalNotification = null;
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(SnackBar(content: Text(state.error)));
@@ -208,7 +217,7 @@ class _HostSharedResourcesScreenState extends State<HostSharedResourcesScreen> {
               ),
               const SizedBox(height: 8),
               ...resource.resourceBookings.map(
-                (booking) => _buildBookingItem(booking),
+                (booking) => _buildBookingItem(booking, resource),
               ),
             ],
           ],
@@ -284,7 +293,10 @@ class _HostSharedResourcesScreenState extends State<HostSharedResourcesScreen> {
     );
   }
 
-  Widget _buildBookingItem(ResourceBookingEntity booking) {
+  Widget _buildBookingItem(
+    ResourceBookingEntity booking,
+    SharedResourceEntity resource,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
@@ -330,6 +342,14 @@ class _HostSharedResourcesScreenState extends State<HostSharedResourcesScreen> {
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () {
+                      _pendingApprovalNotification =
+                          _PendingApprovalNotification(
+                            userId: booking.userId,
+                            bookingId: booking.id,
+                            resourceId: booking.resourceId,
+                            resourceName: resource.name,
+                            bookingTitle: booking.title,
+                          );
                       context.read<SharedResourceBloc>().add(
                         UpdateBookingStatus(
                           bookingId: booking.id,
@@ -348,6 +368,7 @@ class _HostSharedResourcesScreenState extends State<HostSharedResourcesScreen> {
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () {
+                      _pendingApprovalNotification = null;
                       context.read<SharedResourceBloc>().add(
                         UpdateBookingStatus(
                           bookingId: booking.id,
@@ -408,4 +429,38 @@ class _HostSharedResourcesScreenState extends State<HostSharedResourcesScreen> {
       ),
     );
   }
+
+  Future<void> _createApprovalNotification(
+    _PendingApprovalNotification data,
+  ) async {
+    try {
+      final localDataSource = getIt<NotificationLocalDataSource>();
+      final notification =
+          NotificationFactory.createBookingApprovedNotification(
+            userId: data.userId,
+            bookingId: data.bookingId,
+            resourceId: data.resourceId,
+            resourceName: data.resourceName,
+            bookingTitle: data.bookingTitle,
+          );
+
+      await localDataSource.saveNotification(notification);
+    } catch (_) {}
+  }
+}
+
+class _PendingApprovalNotification {
+  final String userId;
+  final String bookingId;
+  final String resourceId;
+  final String resourceName;
+  final String bookingTitle;
+
+  const _PendingApprovalNotification({
+    required this.userId,
+    required this.bookingId,
+    required this.resourceId,
+    required this.resourceName,
+    required this.bookingTitle,
+  });
 }

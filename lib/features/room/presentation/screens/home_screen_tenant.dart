@@ -8,6 +8,7 @@ import 'package:flutter_application_kltn/features/room/presentation/bloc/room_bl
 import 'package:flutter_application_kltn/features/room/presentation/bloc/room_event.dart';
 import 'package:flutter_application_kltn/features/room/presentation/bloc/room_state.dart';
 import 'package:flutter_application_kltn/features/shared_resources/presentation/screens/shared_resources_screen.dart';
+import 'package:flutter_application_kltn/features/notification/presentation/bloc/notification_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -26,6 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     context.read<RoomBloc>().add(FetchHomeData(widget.userId));
     context.read<OccupancyBloc>().add(FetchOccupancy());
+    context.read<NotificationBloc>().add(FetchNotifications(widget.userId));
   }
 
   @override
@@ -103,13 +105,55 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Row(
             children: [
-              IconButton(
-                icon: const Icon(
-                  Icons.notifications_none_outlined,
-                  color: Colors.black,
-                  size: 28,
-                ),
-                onPressed: () {},
+              Stack(
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.notifications_none_outlined,
+                      color: Colors.black,
+                      size: 28,
+                    ),
+                    onPressed: () {
+                      Navigator.pushNamed(
+                        context,
+                        '/notifications',
+                        arguments: {'userId': widget.userId},
+                      );
+                    },
+                  ),
+                  BlocBuilder<NotificationBloc, NotificationState>(
+                    builder: (context, state) {
+                      if (state is NotificationLoaded &&
+                          state.unreadCount > 0) {
+                        return Positioned(
+                          right: 8,
+                          top: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              state.unreadCount > 99
+                                  ? '99+'
+                                  : state.unreadCount.toString(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                ],
               ),
               const SizedBox(width: 8),
               InkWell(

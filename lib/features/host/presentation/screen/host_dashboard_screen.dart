@@ -2,11 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_kltn/features/host/presentation/bloc/host_bookings/host_bookings_bloc.dart';
 import 'package:flutter_application_kltn/features/host/presentation/bloc/host_bookings/host_bookings_events.dart';
 import 'package:flutter_application_kltn/features/host/presentation/bloc/host_bookings/host_bookings_state.dart';
+import 'package:flutter_application_kltn/features/notification/presentation/bloc/notification_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fl_chart/fl_chart.dart';
 
-class HostDashboardScreen extends StatelessWidget {
-  const HostDashboardScreen({super.key});
+class HostDashboardScreen extends StatefulWidget {
+  final String userId;
+  const HostDashboardScreen({super.key, required this.userId});
+
+  @override
+  State<HostDashboardScreen> createState() => _HostDashboardScreenState();
+}
+
+class _HostDashboardScreenState extends State<HostDashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<NotificationBloc>().add(FetchNotifications(widget.userId));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,9 +33,50 @@ class HostDashboardScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         elevation: 0,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none, color: Colors.black),
-            onPressed: () {},
+          Stack(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.notifications_none, color: Colors.black),
+                onPressed: () {
+                  Navigator.pushNamed(
+                    context,
+                    '/notifications',
+                    arguments: {'userId': widget.userId},
+                  );
+                },
+              ),
+              BlocBuilder<NotificationBloc, NotificationState>(
+                builder: (context, state) {
+                  if (state is NotificationLoaded && state.unreadCount > 0) {
+                    return Positioned(
+                      right: 8,
+                      top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          state.unreadCount > 99
+                              ? '99+'
+                              : state.unreadCount.toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ],
           ),
           const Padding(
             padding: EdgeInsets.only(right: 16.0),
@@ -299,7 +353,6 @@ class HostDashboardScreen extends StatelessWidget {
                 },
               ),
             ),
-            // Cấu hình hiển thị trục X (Các tháng trong năm)
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
@@ -333,27 +386,21 @@ class HostDashboardScreen extends StatelessWidget {
               ),
             ),
           ),
-          borderData: FlBorderData(
-            show: false,
-          ), // Không vẽ đường viền thô cứng ngoài biểu đồ
+          borderData: FlBorderData(show: false),
           minX: 0,
           maxX: 5,
           minY: 0,
-          maxY: 100, // Thang tỉ lệ từ 0% đến 100%
+          maxY: 100,
           lineBarsData: [
             LineChartBarData(
               spots: points,
-              isCurved:
-                  true, // Tạo đường cong mềm mại thay vì đường gấp khúc thẳng
-              color: const Color(
-                0xFF2563EB,
-              ), // Màu xanh chủ đạo giống hệ thống UI của bạn
+              isCurved: true,
+              color: const Color(0xFF2563EB),
               barWidth: 3.5,
               isStrokeCapRound: true,
               dotData: FlDotData(
                 show: true,
                 getDotPainter: (spot, percent, barData, index) {
-                  // Chỉ vẽ chấm tròn nhấn mạnh tại điểm dữ liệu tháng hiện tại cuối cùng
                   return FlDotCirclePainter(
                     radius: spot.x == 5 ? 5 : 0,
                     color: const Color(0xFF2563EB),
@@ -362,7 +409,6 @@ class HostDashboardScreen extends StatelessWidget {
                   );
                 },
               ),
-              // Đổ gradient mờ phía dưới đường biểu đồ giúp giao diện hiện đại hơn
               belowBarData: BarAreaData(
                 show: true,
                 gradient: LinearGradient(
@@ -381,7 +427,6 @@ class HostDashboardScreen extends StatelessWidget {
     );
   }
 
-  // --- Các hàm build Card phụ phụ trợ giữ nguyên ---
   Widget _buildMetricCard(
     String title,
     String value,
